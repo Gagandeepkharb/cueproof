@@ -13,7 +13,7 @@ Open a UTF-8 file or paste captions. Edit the text or adjust the review limits t
 Use Node.js 22 or later. No dependencies.
 
     node cueproof.js intro.srt trailer.vtt
-    node --test cueproof.test.js
+    node --test
 
 The command prints one JSON object per readable file. Exit codes are 0 for clean files, 1 for findings and 2 for usage or file errors. Line numbers point to timing rows, starting at 1.
 
