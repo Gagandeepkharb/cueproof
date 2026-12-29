@@ -46,8 +46,22 @@ if(typeof module!=="undefined") {
   module.exports={review};
   if(require.main===module) {
     const files=process.argv.slice(2);
-    if(!files.length) {console.error("Usage: node cueproof.js file.srt [more.vtt]");process.exitCode=2;}
-    for(const file of files) try {
+    if(files.length===1 && (files[0]==="--help" || files[0]==="-h")) {
+      console.log([
+        "Usage: node cueproof.js file.srt [more.vtt]",
+        "",
+        "Review SRT and WebVTT subtitle files, printing one JSON object per readable file.",
+        "",
+        "Example:",
+        "  node cueproof.js intro.srt trailer.vtt",
+        "",
+        "Exit codes:",
+        "  0  all files are clean",
+        "  1  findings were reported",
+        "  2  usage or file error"
+      ].join("\n"));
+    } else if(!files.length) {console.error("Usage: node cueproof.js file.srt [more.vtt]");process.exitCode=2;}
+    else for(const file of files) try {
       const result=review(require("node:fs").readFileSync(file,"utf8"));
       console.log(JSON.stringify({file,...result}));
       if(result.issues.length && !process.exitCode) process.exitCode=1;

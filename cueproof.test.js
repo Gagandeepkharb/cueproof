@@ -18,3 +18,18 @@ for(const [name,text,expected] of [
 test("source lines",()=>assert.equal(review(cue+"a\n  \n\n2\n"+cue+"b").issues[0].line,6));
 test("custom limits",()=>assert.deepEqual(codes(cue+"😀a",{width:1}),["WIDTH"]));
 test("invalid limits",()=>assert.throws(()=>review("",{speed:0}),RangeError));
+
+const {spawnSync}=require("node:child_process");
+for(const flag of ["--help","-h"]) test("CLI "+flag,()=>{
+  const r=spawnSync(process.execPath,["cueproof.js",flag],{encoding:"utf8"});
+  assert.equal(r.status,0); assert.equal(r.stderr,"");
+  assert.match(r.stdout,/Usage: node cueproof\.js file\.srt \[more\.vtt\]/);
+  assert.match(r.stdout,/node cueproof\.js intro\.srt trailer\.vtt/);
+  assert.match(r.stdout,/0\s+all files are clean/);
+  assert.match(r.stdout,/1\s+findings were reported/);
+  assert.match(r.stdout,/2\s+usage or file error/);
+});
+test("CLI no arguments exits 2",()=>{
+  const r=spawnSync(process.execPath,["cueproof.js"],{encoding:"utf8"});
+  assert.equal(r.status,2); assert.match(r.stderr,/Usage:/);
+});
