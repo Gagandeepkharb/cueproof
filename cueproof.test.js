@@ -44,3 +44,18 @@ for (const text of ['<font color="#fff">Hello</font>', "<B>Hello</B>", "<lang en
 test("compact comparison inside markup", () => {
   assert.deepEqual(codes(cue + "<i>x<y and z>w</i>", {width:10}), ["WIDTH"]);
 });
+
+const {spawnSync}=require("node:child_process");
+for(const flag of ["--help","-h"]) test("CLI "+flag,()=>{
+  const r=spawnSync(process.execPath,[require.resolve("./cueproof.js"),flag],{encoding:"utf8"});
+  assert.equal(r.status,0); assert.equal(r.stderr,"");
+  assert.match(r.stdout,/Usage: node cueproof\.js file\.srt \[more\.vtt\]/);
+  assert.match(r.stdout,/node cueproof\.js intro\.srt trailer\.vtt/);
+  assert.match(r.stdout,/0\s+all files are clean/);
+  assert.match(r.stdout,/1\s+findings were reported/);
+  assert.match(r.stdout,/2\s+usage or file error/);
+});
+test("CLI no arguments exits 2",()=>{
+  const r=spawnSync(process.execPath,[require.resolve("./cueproof.js")],{encoding:"utf8"});
+  assert.equal(r.status,2); assert.match(r.stderr,/Usage:/);
+});
