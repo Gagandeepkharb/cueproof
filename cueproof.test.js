@@ -59,3 +59,29 @@ test("CLI no arguments exits 2",()=>{
   const r=spawnSync(process.execPath,[require.resolve("./cueproof.js")],{encoding:"utf8"});
   assert.equal(r.status,2); assert.match(r.stderr,/Usage:/);
 });
+
+test("unexpected timing text points at the timing row and skips only that cue",()=>{
+  const bad="\uFEFFWEBVTT\r\n\r\nA\r\n00:01.000 --> 00:02.000 extra\r\nHello";
+  const result=review(bad+"\r\n\r\n00:01.500 --> 00:03.000\r\nWorld");
+  assert.equal(result.cues,1);
+  assert.deepEqual(result.issues.map(({line,code})=>({line,code})),[{line:4,code:"TIMING"}]);
+});
+test("WebVTT settings also work in pasted cues without a header",()=>{
+  for(const settings of [
+    "align:start position:20%",
+    "line:-1,end\tposition:0.25%,line-left size:100% vertical:rl",
+    "region:top-row line:0%,center position:100%,line-right align:right"
+  ]) assert.deepEqual(review("00:01.000 --> 00:02.000 "+settings+"\nHi"),{cues:1,issues:[]});
+});
+test("SRT coordinates need all four fields",()=>{
+  const timing="1\n00:00:01,000 --> 00:00:02,000 ";
+  const box="X1:100 X2:600 Y1:050 Y2:100";
+  assert.deepEqual(review(timing+box+"\nHi"),{cues:1,issues:[]});
+  for(const suffix of [box+" extra","X1:1 X2:2 Y1:3","X1:1 X2:2 Y1:3 Y1:4","X1:1 X2:2 Y1:3 Y2:bad"])
+    assert.deepEqual(codes(timing+suffix+"\nHi"),["TIMING"],suffix);
+});
+test("trailing words and malformed cue settings are timing errors",()=>{
+  for(const suffix of ["extra","align:start extra","algin:end","align:","align:start align:end",
+    "size:120%","line:2,","position:20","position:2%,bad","vertical:up","region:a-->b"])
+    assert.deepEqual(codes("00:01.000 --> 00:02.000 "+suffix+"\nHi"),["TIMING"],suffix);
+});

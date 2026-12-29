@@ -12,6 +12,32 @@ function visibleText(row) {
   const font = /<font(?:\s+[^<>]+)?>|<\/font\s*>/gi;
   return row.replace(timestamp, "").replace(style, "").replace(annotation, "").replace(font, "").trim();
 }
+// A pasted timing row may use WebVTT settings without a WEBVTT header.
+function validSuffix(text,vtt) {
+  const fields=text.split(/[ \t]+/);
+  if(!vtt && fields.length===4 && fields.every(s=>/^[XY][12]:\d+$/.test(s)))
+    return new Set(fields.map(s=>s.slice(0,2))).size===4;
+
+  const seen=new Set();
+  const percent=s=>/^0*(?:100(?:\.0+)?|\d{1,2}(?:\.\d+)?)%$/.test(s);
+  return fields.every(field=>{
+    const colon=field.indexOf(":");
+    const key=field.slice(0,colon), value=field.slice(colon+1);
+    if(colon<1 || !value || seen.has(key)) return false;
+    seen.add(key);
+    if(key==="region") return !value.includes("-->");
+    if(key==="vertical") return /^(rl|lr)$/.test(value);
+    if(key==="align") return /^(start|center|end|left|right)$/.test(value);
+    if(key==="size") return percent(value);
+    const [offset,anchor,...extra]=value.split(",");
+    if(extra.length) return false;
+    if(key==="line") return (/^-?\d+$/.test(offset) || percent(offset)) &&
+      (anchor===undefined || /^(start|center|end)$/.test(anchor));
+    if(key==="position") return percent(offset) &&
+      (anchor===undefined || /^(line-left|center|line-right)$/.test(anchor));
+    return false;
+  });
+}
 function review(source, {width=42, speed=20, lines=2}={}) {
   for (const n of [width,speed,lines]) if (!Number.isFinite(n) || n<=0) throw RangeError("Limits must be positive numbers");
   const issues=[], cues=[];
@@ -27,9 +53,10 @@ function review(source, {width=42, speed=20, lines=2}={}) {
     if(vtt && /^(WEBVTT|NOTE|REGION|STYLE)(\s|$)/.test(rows[0]) && !rows.some(r=>r.includes("-->"))) continue;
     const i=rows.length===1 || rows[0].includes("-->") ? 0 : 1;
     const flag=(code,message)=>issues.push({line:line+i,code,message});
-    const match=/^(\S+)\s+-->\s+(\S+)(?:\s+.*)?$/.exec((rows[i]||"").trim());
+    const match=/^(\S+)\s+-->\s+(\S+)(?:[ \t]+(.+))?$/.exec((rows[i]||"").trim());
     const start=match?time(match[1]):NaN, end=match?time(match[2]):NaN;
     if(!Number.isFinite(start+end)) {flag("TIMING","Expected a start and end timestamp"); continue;}
+    if(match[3] && !validSuffix(match[3],vtt)) {flag("TIMING","Unexpected text after the end timestamp");continue;}
     if(end<=start) {flag("DURATION","End must follow start");continue;}
     const body=rows.slice(i+1).map(visibleText).filter(Boolean);
     if(!body.length) flag("EMPTY","No visible caption text");
