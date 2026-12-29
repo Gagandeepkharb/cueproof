@@ -27,6 +27,8 @@ The command prints one JSON object per readable file. Exit codes are 0 for clean
 
 These defaults are editorial preferences. Each issue has a line, code and message. Intentional overlapping speakers can trigger a warning. Counts use normalized Unicode code points, joining lines with one space and ignoring simple tags. Emoji sequences, entities and rendered widths can differ. This is a readability checker for blank-line-separated cues, not a complete format validator.
 
+After the end timestamp, CueProof accepts [WebVTT cue settings](https://www.w3.org/TR/webvtt1/#webvtt-cue-settings) such as `align:start position:20%` and complete SRT coordinates such as `X1:100 X2:600 Y1:050 Y2:100`. A stray word or malformed setting produces a `TIMING` finding on that line. The cue is skipped and review continues with the next block.
+
 ## Contributing
 
 Please include a small invented subtitle example, expected findings and a regression test. Avoid posting private transcripts. Useful first contributions include entity handling, grapheme-aware counts and test cases for right-to-left captions. Run the tests above and check the browser sample before opening a pull request.
