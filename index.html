@@ -56,7 +56,7 @@ function render(){
   try{
     report=review(el("source").value,{width:+el("width").value,speed:+el("speed").value,lines:+el("lines").value});
     const n=report.issues.length;
-    el("summary").textContent=report.cues+" cues · "+n+" "+(n===1?"issue":"issues");
+    el("summary").textContent=report.cues+" "+(report.cues===1?"cue":"cues")+" · "+n+" "+(n===1?"issue":"issues");
     for(const item of report.issues){
       const li=document.createElement("li"),tag=document.createElement("small");
       const jump=document.createElement("button");
