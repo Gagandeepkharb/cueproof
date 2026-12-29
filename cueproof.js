@@ -1,0 +1,57 @@
+"use strict";
+// CueProof: plain-text SRT and WebVTT review. All timestamps are milliseconds.
+function time(s) {
+  const m = /^(?:(\d{2,}):)?([0-5]\d):([0-5]\d)[.,](\d{3})$/.exec(s);
+  return m ? ((Number(m[1] || 0)*60 + Number(m[2]))*60 + Number(m[3]))*1000 + Number(m[4]) : NaN;
+}
+function review(source, {width=42, speed=20, lines=2}={}) {
+  for (const n of [width,speed,lines]) if (!Number.isFinite(n) || n<=0) throw RangeError("Limits must be positive numbers");
+  const issues=[], cues=[];
+  const blocks=source.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").split(/(\n(?:[ \t]*\n)+)/);
+  const vtt=/^WEBVTT(?:\s|$)/.test(blocks[0]);
+  let offset=0;
+  for (const block of blocks) {
+    const rows=block.split("\n");
+    while (rows.length && !rows[0].trim()) rows.shift();
+    const line=offset+block.split("\n").length-rows.length+1;
+    offset+=block.split("\n").length-1;
+    if(!rows.length) continue;
+    if(vtt && /^(WEBVTT|NOTE|REGION|STYLE)(\s|$)/.test(rows[0]) && !rows.some(r=>r.includes("-->"))) continue;
+    const i=rows.length===1 || rows[0].includes("-->") ? 0 : 1;
+    const flag=(code,message)=>issues.push({line:line+i,code,message});
+    const match=/^(\S+)\s+-->\s+(\S+)(?:\s+.*)?$/.exec((rows[i]||"").trim());
+    const start=match?time(match[1]):NaN, end=match?time(match[2]):NaN;
+    if(!Number.isFinite(start+end)) {flag("TIMING","Expected a start and end timestamp"); continue;}
+    if(end<=start) {flag("DURATION","End must follow start");continue;}
+    const body=rows.slice(i+1).map(r=>r.replace(/<[^>]+>/g,"").trim()).filter(Boolean);
+    if(!body.length) flag("EMPTY","No visible caption text");
+    if(body.length>lines) flag("LINES",body.length+" lines (limit "+lines+")");
+    const count=s=>Array.from(s.normalize("NFC")).length;
+    const longest=Math.max(0,...body.map(count));
+    if(longest>width) flag("WIDTH",longest+" characters on one line (limit "+width+")");
+    const cps=count(body.join(" "))*1000/(end-start);
+    if(cps>speed) flag("SPEED",cps.toFixed(1)+" characters/sec (limit "+speed+")");
+    if(cues.length && start<cues[cues.length-1].start) flag("ORDER","Starts before the previous cue");
+    cues.push({line:line+i,start,end});
+  }
+  let active;
+  for(const cue of cues.slice().sort((a,b)=>a.start-b.start)) {
+    if(active && cue.start<active.end) issues.push({line:cue.line,code:"OVERLAP",message:"Overlaps cue on line "+active.line+" by "+Math.min(cue.end-cue.start,active.end-cue.start)+" ms"});
+    if(!active || cue.end>active.end) active=cue;
+  }
+  if(!cues.length && !issues.length) issues.push({line:1,code:"EMPTY",message:"No cues found"});
+  return {cues:cues.length,issues:issues.sort((a,b)=>a.line-b.line)};
+}
+if(typeof module!=="undefined") {
+  module.exports={review};
+  if(require.main===module) {
+    const files=process.argv.slice(2);
+    if(!files.length) {console.error("Usage: node cueproof.js file.srt [more.vtt]");process.exitCode=2;}
+    for(const file of files) try {
+      const result=review(require("node:fs").readFileSync(file,"utf8"));
+      console.log(JSON.stringify({file,...result}));
+      if(result.issues.length && !process.exitCode) process.exitCode=1;
+    } catch(e) {console.error(e.message);process.exitCode=2;}
+  }
+}
+

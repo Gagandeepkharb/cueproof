@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CueProof · Caption review</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5ef;color:#172e2e;font:16px/1.5 system-ui;margin:auto;padding:4vw;max-width:1240px}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid #bcc6bf;padding-bottom:18px}strong{font-size:22px;letter-spacing:-1px}b{background:#174841;color:#beffbb;border-radius:6px;padding:3px 8px;margin-right:8px}
+small{font:13px monospace}h1{font-size:clamp(34px,5vw,62px);line-height:1.05;letter-spacing:-.05em;margin:45px 0 10px}p{margin:0 0 28px;color:#526463}
+main{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}article{background:white;border:1px solid #d9ddd7;border-radius:16px;padding:22px;min-width:0}
+textarea{width:100%;min-height:290px;resize:vertical;font:15px/1.65 monospace;border:0;border-block:1px solid #ddd;padding:16px 0;margin:16px 0;color:inherit}
+button{background:#184840;color:white;border:0;border-radius:8px;font:600 14px system-ui;padding:11px 15px;cursor:pointer}
+button:hover{background:#24685e}button.alt{color:#184840;background:#e3f3ea}
+input[type=number]{width:66px;padding:7px;border:1px solid #bcc6bf;border-radius:6px;font:inherit}
+label{font-size:14px}h2{font-size:19px;margin:0}li{padding:14px 0;border-top:1px solid #ddd;list-style:none}ul{padding:0}li small{color:#92420b;display:block;margin-bottom:5px}
+footer{margin-top:24px}#notice{color:#8c3510}@media(max-width:780px){main{grid-template-columns:1fr}}
+</style>
+<header><strong><b>CC</b>CueProof</strong><small>OFFLINE &nbsp; / &nbsp; SRT + WEBVTT</small></header>
+<h1>Check your captions.</h1>
+<p>Spot overlaps, crowded lines and fast subtitles before you export. Your files stay on this device.</p>
+<main><article>
+<section><h2 id="name">Sample captions</h2><button id="open">Open file</button><input id="file" type="file" accept=".vtt,.srt,.txt" hidden></section>
+<textarea id="source" spellcheck="false" aria-label="Subtitle text">1
+00:00:01,000 --> 00:00:03,000
+Watch the tide come in.
+
+2
+00:00:02,750 --> 00:00:03,800
+The water is already at our feet!</textarea>
+<section><label>Chars/line <input id="width" type="number" min="1" value="42"></label><label>Chars/sec <input id="speed" type="number" min="1" value="20"></label><label>Lines <input id="lines" type="number" min="1" value="2"></label></section>
+</article><article><section><h2 id="summary" aria-live="polite"></h2><button class="alt" id="save">Save JSON</button></section><ul id="results"></ul><div id="notice" role="alert"></div></article></main>
+<footer><small>Reading speed includes spaces. Limits are adjustable.</small><button class="alt" id="clear">Clear text</button></footer>
+<script src="cueproof.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+let report;
+function render(){
+  el("notice").textContent="";
+  el("results").replaceChildren();
+  try{
+    report=review(el("source").value,{width:+el("width").value,speed:+el("speed").value,lines:+el("lines").value});
+    const n=report.issues.length;
+    el("summary").textContent=report.cues+" cues · "+n+" "+(n===1?"issue":"issues");
+    for(const item of report.issues){
+      const li=document.createElement("li"),tag=document.createElement("small");
+      tag.textContent="LINE "+item.line+" / "+item.code;
+      li.append(tag,item.message);el("results").append(li);
+    }
+    if(!n) el("results").textContent="No issues found with these limits.";
+    el("save").disabled=false;
+  }catch(e){el("notice").textContent=e.message;el("summary").textContent="Check limits";el("save").disabled=true;}
+}
+el("open").onclick=()=>el("file").click();
+el("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  el("source").value=await f.text();el("name").textContent=f.name;e.target.value="";render();
+};
+el("clear").onclick=()=>{el("source").value="";el("name").textContent="Paste captions";render();el("source").focus()};
+el("save").onclick=()=>{
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+  a.download="cueproof.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+for(const id of ["source","width","speed","lines"])el(id).oninput=render;
+render();
+</script></html>
