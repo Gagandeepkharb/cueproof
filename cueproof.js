@@ -4,6 +4,14 @@ function time(s) {
   const m = /^(?:(\d{2,}):)?([0-5]\d):([0-5]\d)[.,](\d{3})$/.exec(s);
   return m ? ((Number(m[1] || 0)*60 + Number(m[2]))*60 + Number(m[3]))*1000 + Number(m[4]) : NaN;
 }
+// Strip known caption markup only. A comparison like x<y and z>w is visible text.
+function visibleText(row) {
+  const timestamp = /<(?:\d{2,}:)?\d{2}:\d{2}\.\d{3}>/g;
+  const style = /<\/?(?:b|i|u|s|c|ruby|rt)(?:\.[^\s<>.]+)*\s*>/gi;
+  const annotation = /<(?:v|lang)(?:\.[^\s<>.]+)*(?:\s+[^<>]+)?>|<\/(?:v|lang)\s*>/gi;
+  const font = /<font(?:\s+[^<>]+)?>|<\/font\s*>/gi;
+  return row.replace(timestamp, "").replace(style, "").replace(annotation, "").replace(font, "").trim();
+}
 // A pasted timing row may use WebVTT settings without a WEBVTT header.
 function validSuffix(text,vtt) {
   const fields=text.split(/[ \t]+/);
@@ -50,7 +58,7 @@ function review(source, {width=42, speed=20, lines=2}={}) {
     if(!Number.isFinite(start+end)) {flag("TIMING","Expected a start and end timestamp"); continue;}
     if(match[3] && !validSuffix(match[3],vtt)) {flag("TIMING","Unexpected text after the end timestamp");continue;}
     if(end<=start) {flag("DURATION","End must follow start");continue;}
-    const body=rows.slice(i+1).map(r=>r.replace(/<[^>]+>/g,"").trim()).filter(Boolean);
+    const body=rows.slice(i+1).map(visibleText).filter(Boolean);
     if(!body.length) flag("EMPTY","No visible caption text");
     if(body.length>lines) flag("LINES",body.length+" lines (limit "+lines+")");
     const count=s=>Array.from(s.normalize("NFC")).length;
@@ -73,12 +81,25 @@ if(typeof module!=="undefined") {
   module.exports={review};
   if(require.main===module) {
     const files=process.argv.slice(2);
-    if(!files.length) {console.error("Usage: node cueproof.js file.srt [more.vtt]");process.exitCode=2;}
-    for(const file of files) try {
+    if(files.length===1 && (files[0]==="--help" || files[0]==="-h")) {
+      console.log([
+        "Usage: node cueproof.js file.srt [more.vtt]",
+        "",
+        "Review SRT and WebVTT subtitle files, printing one JSON object per readable file.",
+        "",
+        "Example:",
+        "  node cueproof.js intro.srt trailer.vtt",
+        "",
+        "Exit codes:",
+        "  0  all files are clean",
+        "  1  findings were reported",
+        "  2  usage or file error"
+      ].join("\n"));
+    } else if(!files.length) {console.error("Usage: node cueproof.js file.srt [more.vtt]");process.exitCode=2;}
+    else for(const file of files) try {
       const result=review(require("node:fs").readFileSync(file,"utf8"));
       console.log(JSON.stringify({file,...result}));
       if(result.issues.length && !process.exitCode) process.exitCode=1;
     } catch(e) {console.error(e.message);process.exitCode=2;}
   }
 }
-
