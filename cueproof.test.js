@@ -26,3 +26,21 @@ test("comparison signs count as text",()=>{
 for(const text of ["<i>Hello</i>","<v Ann>Hello</v>","<c.loud>Hello</c>","He<00:01.500>llo","He<00:00:01.500>llo"])
   test("ignores tags in "+text,()=>assert.deepEqual(codes(cue+text,{width:5}),[]));
 test("tag beside a comparison",()=>assert.deepEqual(codes(cue+"2 < <i>3</i>",{width:5}),[]));
+
+for (const text of ["x<y and z>w", "a<b && c>d", "x<y, z>0", "x<b and c>d", "2<x && y>3"]) {
+  test("measures compact comparison: " + text, () => {
+    const {issues} = review(cue + text, {width:5, speed:5});
+    assert.deepEqual(issues.map(x => x.code), ["WIDTH", "SPEED"]);
+    assert.equal(issues[0].message, text.length + " characters on one line (limit 5)");
+    assert.equal(issues[1].message, text.length + ".0 characters/sec (limit 5)");
+  });
+}
+for (const text of ['<font color="#fff">Hello</font>', "<B>Hello</B>", "<lang en>Hello</lang>", "<i.note>Hello</i>", "<v.reader Ann>Hello</v>"]) {
+  test("keeps only visible text: " + text, () => {
+    assert.deepEqual(codes(cue + text, {width:5}), []);
+    assert.deepEqual(codes(cue + text, {width:4}), ["WIDTH"]);
+  });
+}
+test("compact comparison inside markup", () => {
+  assert.deepEqual(codes(cue + "<i>x<y and z>w</i>", {width:10}), ["WIDTH"]);
+});
