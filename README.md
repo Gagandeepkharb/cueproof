@@ -17,6 +17,39 @@ Use Node.js 22 or later. No dependencies.
 
 The command prints one JSON object per readable file. Exit codes are 0 for clean files, 1 for findings and 2 for usage or file errors. Line numbers point to timing rows, starting at 1.
 
+### Example: one clean file and one overlap
+
+Save this as `clean.srt`:
+
+    1
+    00:00:01,000 --> 00:00:03,000
+    Welcome to the garden.
+
+    2
+    00:00:03,500 --> 00:00:05,500
+    The roses are in bloom.
+
+Save this as `overlap.srt`. Its second cue starts 500 ms before the first one ends:
+
+    1
+    00:00:01,000 --> 00:00:03,000
+    The kettle is on.
+
+    2
+    00:00:02,500 --> 00:00:04,500
+    Tea is almost ready.
+
+Check both files:
+
+    node cueproof.js clean.srt overlap.srt
+
+Output:
+
+    {"file":"clean.srt","cues":2,"issues":[]}
+    {"file":"overlap.srt","cues":2,"issues":[{"line":6,"code":"OVERLAP","message":"Overlaps cue on line 2 by 500 ms"}]}
+
+The exit code is 1 because at least one file has a finding. It covers the whole batch, so look for a non-empty `issues` list to see which file needs attention. Here `clean.srt` passed and `overlap.srt` needs a fix on line 6.
+
 ## Use the JavaScript API
 
     const { review } = require("./cueproof.js");
