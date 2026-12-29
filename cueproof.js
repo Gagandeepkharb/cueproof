@@ -77,8 +77,18 @@ function review(source, {width=42, speed=20, lines=2}={}) {
   if(!cues.length && !issues.length) issues.push({line:1,code:"EMPTY",message:"No cues found"});
   return {cues:cues.length,issues:issues.sort((a,b)=>a.line-b.line)};
 }
+// Map a one-based review line to a selection in the original string, excluding line endings.
+function lineRange(source,line) {
+  const breaks=/\r\n?|\n/g;
+  let start=0;
+  for(let i=1;i<line;i++) {
+    if(!breaks.exec(source)) return [source.length,source.length];
+    start=breaks.lastIndex;
+  }
+  return [start,breaks.exec(source)?.index??source.length];
+}
 if(typeof module!=="undefined") {
-  module.exports={review};
+  module.exports={review,lineRange};
   if(require.main===module) {
     const files=process.argv.slice(2);
     if(files.length===1 && (files[0]==="--help" || files[0]==="-h")) {

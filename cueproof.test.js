@@ -1,6 +1,6 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
-const {review}=require("./cueproof");
+const {review,lineRange}=require("./cueproof");
 const cue="00:01.000 --> 00:02.000\n";
 const codes=(s,o)=>review(s,o).issues.map(x=>x.code);
 for(const [name,text,expected] of [
@@ -84,4 +84,18 @@ test("trailing words and malformed cue settings are timing errors",()=>{
   for(const suffix of ["extra","align:start extra","algin:end","align:","align:start align:end",
     "size:120%","line:2,","position:20","position:2%,bad","vertical:up","region:a-->b"])
     assert.deepEqual(codes("00:01.000 --> 00:02.000 "+suffix+"\nHi"),["TIMING"],suffix);
+});
+
+test("jump to the reported timing row without selecting a line ending",()=>{
+  const timing="00:03.000 --> 00:02.000";
+  for(const eol of ["\n","\r\n","\r"]) {
+    const source=["1","00:00.000 --> 00:02.000","Hi 🌱","","2",timing,"Bye"].join(eol);
+    const {issues}=review(source);
+    assert.deepEqual(issues.map(i=>[i.line,i.code]),[[6,"DURATION"]]);
+    assert.equal(source.slice(...lineRange(source,issues[0].line)),timing);
+  }
+});
+test("jump to the final line or empty source",()=>{
+  assert.deepEqual(lineRange("one\ntwo",2),[4,7]);
+  assert.deepEqual(lineRange("",1),[0,0]);
 });

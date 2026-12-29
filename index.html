@@ -10,6 +10,9 @@ main{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}article{background:wh
 textarea{width:100%;min-height:290px;resize:vertical;font:15px/1.65 monospace;border:0;border-block:1px solid #ddd;padding:16px 0;margin:16px 0;color:inherit}
 button{background:#184840;color:white;border:0;border-radius:8px;font:600 14px system-ui;padding:11px 15px;cursor:pointer}
 button:hover{background:#24685e}button.alt{color:#184840;background:#e3f3ea}
+li button{background:transparent;color:inherit;font:inherit;min-height:24px;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+li button:hover{background:#e3f3ea}
+li button:focus-visible,textarea:focus-visible{outline:3px solid #184840;outline-offset:3px}
 input[type=number]{width:66px;padding:7px;border:1px solid #bcc6bf;border-radius:6px;font:inherit}
 label{font-size:14px}h2{font-size:19px;margin:0}li{padding:14px 0;border-top:1px solid #ddd;list-style:none}ul{padding:0}li small{color:#92420b;display:block;margin-bottom:5px}
 footer{margin-top:24px}#notice{color:#8c3510}@media(max-width:780px){main{grid-template-columns:1fr}}
@@ -33,6 +36,20 @@ The water is already at our feet!</textarea>
 <script>
 const el=id=>document.getElementById(id);
 let report;
+function jumpToLine(line){
+  const source=el("source");
+  const [start,end]=lineRange(source.value,line);
+  // Measure the prefix at the editor's actual width so wrapped captions count too.
+  const measure=document.createElement("textarea");
+  measure.style.cssText="position:fixed;visibility:hidden;min-height:0;height:0;overflow:hidden";
+  measure.style.width=source.clientWidth+"px";
+  measure.value=source.value.slice(0,start);
+  source.after(measure);
+  source.focus();
+  source.setSelectionRange(start,end);
+  source.scrollTop=measure.scrollHeight-source.clientHeight/2;
+  measure.remove();
+}
 function render(){
   el("notice").textContent="";
   el("results").replaceChildren();
@@ -42,7 +59,12 @@ function render(){
     el("summary").textContent=report.cues+" cues · "+n+" "+(n===1?"issue":"issues");
     for(const item of report.issues){
       const li=document.createElement("li"),tag=document.createElement("small");
-      tag.textContent="LINE "+item.line+" / "+item.code;
+      const jump=document.createElement("button");
+      jump.type="button";
+      jump.textContent="LINE "+item.line;
+      jump.setAttribute("aria-label","Go to line "+item.line+" for "+item.code);
+      jump.onclick=()=>jumpToLine(item.line);
+      tag.append(jump," / "+item.code);
       li.append(tag,item.message);el("results").append(li);
     }
     if(!n) el("results").textContent="No issues found with these limits.";
