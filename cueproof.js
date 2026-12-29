@@ -23,7 +23,7 @@ function review(source, {width=42, speed=20, lines=2}={}) {
     const start=match?time(match[1]):NaN, end=match?time(match[2]):NaN;
     if(!Number.isFinite(start+end)) {flag("TIMING","Expected a start and end timestamp"); continue;}
     if(end<=start) {flag("DURATION","End must follow start");continue;}
-    const body=rows.slice(i+1).map(r=>r.replace(/<[^>]+>/g,"").trim()).filter(Boolean);
+    const body=rows.slice(i+1).map(r=>r.replace(/<(?:\/?[a-z][^<>]*|(?:\d{2,}:)?\d{2}:\d{2}\.\d{3})>/gi,"").trim()).filter(Boolean);
     if(!body.length) flag("EMPTY","No visible caption text");
     if(body.length>lines) flag("LINES",body.length+" lines (limit "+lines+")");
     const count=s=>Array.from(s.normalize("NFC")).length;
