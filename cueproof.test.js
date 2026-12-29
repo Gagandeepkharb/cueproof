@@ -1,6 +1,6 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
-const {review,lineRange}=require("./cueproof");
+const {review,lineRange,reportName}=require("./cueproof");
 const cue="00:01.000 --> 00:02.000\n";
 const codes=(s,o)=>review(s,o).issues.map(x=>x.code);
 for(const [name,text,expected] of [
@@ -98,4 +98,14 @@ test("jump to the reported timing row without selecting a line ending",()=>{
 test("jump to the final line or empty source",()=>{
   assert.deepEqual(lineRange("one\ntwo",2),[4,7]);
   assert.deepEqual(lineRange("",1),[0,0]);
+});
+
+test("report name keeps the subtitle filename",()=>{
+  for(const [name,expected] of [
+    ["lesson.en.vtt","lesson.en.cueproof.json"],
+    ["LESSON.SRT","LESSON.cueproof.json"],
+    ["notes.txt","notes.cueproof.json"],
+    ["lesson.vtt.backup","lesson.vtt.backup.cueproof.json"],
+    ["","cueproof.json"]
+  ]) assert.equal(reportName(name),expected);
 });

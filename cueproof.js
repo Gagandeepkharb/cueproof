@@ -87,8 +87,12 @@ function lineRange(source,line) {
   }
   return [start,breaks.exec(source)?.index??source.length];
 }
+// Suggest a report name from the subtitle filename. Pasted captions have no filename.
+function reportName(filename) {
+  return filename ? filename.replace(/(.)\.(?:srt|vtt|txt)$/i,"$1")+".cueproof.json" : "cueproof.json";
+}
 if(typeof module!=="undefined") {
-  module.exports={review,lineRange};
+  module.exports={review,lineRange,reportName};
   if(require.main===module) {
     const files=process.argv.slice(2);
     if(files.length===1 && (files[0]==="--help" || files[0]==="-h")) {
