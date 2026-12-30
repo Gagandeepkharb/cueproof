@@ -13,9 +13,42 @@ Open a UTF-8 file or paste captions. Edit the text or adjust the review limits t
 Use Node.js 22 or later. No dependencies.
 
     node cueproof.js intro.srt trailer.vtt
-    node --test cueproof.test.js
+    node --test
 
 The command prints one JSON object per readable file. Exit codes are 0 for clean files, 1 for findings and 2 for usage or file errors. Line numbers point to timing rows, starting at 1.
+
+### Example: one clean file and one overlap
+
+Save this as `clean.srt`:
+
+    1
+    00:00:01,000 --> 00:00:03,000
+    Welcome to the garden.
+
+    2
+    00:00:03,500 --> 00:00:05,500
+    The roses are in bloom.
+
+Save this as `overlap.srt`. Its second cue starts 500 ms before the first one ends:
+
+    1
+    00:00:01,000 --> 00:00:03,000
+    The kettle is on.
+
+    2
+    00:00:02,500 --> 00:00:04,500
+    Tea is almost ready.
+
+Check both files:
+
+    node cueproof.js clean.srt overlap.srt
+
+Output:
+
+    {"file":"clean.srt","cues":2,"issues":[]}
+    {"file":"overlap.srt","cues":2,"issues":[{"line":6,"code":"OVERLAP","message":"Overlaps cue on line 2 by 500 ms"}]}
+
+The exit code is 1 because at least one file has a finding. It covers the whole batch, so look for a non-empty `issues` list to see which file needs attention. Here `clean.srt` passed and `overlap.srt` needs a fix on line 6.
 
 ## Use the JavaScript API
 
@@ -25,7 +58,7 @@ The command prints one JSON object per readable file. Exit codes are 0 for clean
     });
     // { cues: 1, issues: [] }
 
-These defaults are editorial preferences. Each issue has a line, code and message. Intentional overlapping speakers can trigger a warning. Counts use normalized Unicode code points, joining lines with one space and ignoring simple tags. Emoji sequences, entities and rendered widths can differ. This is a readability checker for blank-line-separated cues, not a complete format validator.
+These defaults are editorial preferences. Each issue has a line, code and message. Intentional overlapping speakers can trigger a warning. Counts use normalized Unicode code points, joining lines with one space and ignoring simple tags. `&amp;`, `&lt;` and `&gt;` each count as the one character they display. Other entities, emoji sequences and rendered widths can differ. This is a readability checker for blank-line-separated cues, not a complete format validator.
 
 After the end timestamp, CueProof accepts [WebVTT cue settings](https://www.w3.org/TR/webvtt1/#webvtt-cue-settings) such as `align:start position:20%` and complete SRT coordinates such as `X1:100 X2:600 Y1:050 Y2:100`. A stray word or malformed setting produces a `TIMING` finding on that line. The cue is skipped and review continues with the next block.
 
