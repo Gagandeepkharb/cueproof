@@ -16,7 +16,7 @@ function run(t,fixtures,names) {
   for(const [name,text] of Object.entries(fixtures)) fs.writeFileSync(path.join(cwd,name),text);
   const {status,stdout,stderr}=spawnSync(process.execPath,[cli,...names],{cwd,encoding:"utf8"});
   const reports=stdout.split("\n").filter(Boolean).map(row=>JSON.parse(row));
-  return {status,stderr,reports};
+  return {status,stdout,stderr,reports};
 }
 // File, cue count and warning codes for each report.
 const summary=reports=>reports.map(r=>[r.file,r.cues,r.issues.map(i=>i.code)]);
@@ -45,3 +45,16 @@ for(const names of [["missing.srt","overlap.srt"],["overlap.srt","missing.srt"]]
     assert.match(r.stderr,/ENOENT.*missing\.srt/);
     assert.equal(r.status,2);
   });
+
+// Findings report timing and counts only: caption text must never leak into the output.
+test("caption text stays out of stdout, stderr and diagnostics",t=>{
+  const phrase="zxqv-private-caption-phrase-that-must-not-leak-12345";
+  const wide="1\n00:00:01,000 --> 00:00:10,000\n"+phrase+"\n";
+  const r=run(t,{"unrelated-name.srt":wide},["unrelated-name.srt"]);
+  assert.equal(r.status,1);
+  assert.deepEqual(summary(r.reports),[["unrelated-name.srt",1,["WIDTH"]]]);
+  assert.deepEqual(r.reports[0].issues,[{line:2,code:"WIDTH",message:phrase.length+" characters on one line (limit 42)"}]);
+  assert.ok(!r.stdout.includes(phrase),"stdout must not contain caption text");
+  assert.ok(!r.stderr.includes(phrase),"stderr must not contain caption text");
+  assert.ok(!r.reports[0].issues[0].message.includes(phrase),"diagnostic must not contain caption text");
+});
