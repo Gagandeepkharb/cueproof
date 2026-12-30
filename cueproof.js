@@ -41,8 +41,9 @@ function validSuffix(text,vtt) {
     return false;
   });
 }
-function review(source, {width=42, speed=20, lines=2}={}) {
+function review(source, {width=42, speed=20, lines=2, minGapMs=0}={}) {
   for (const n of [width,speed,lines]) if (!Number.isFinite(n) || n<=0) throw RangeError("Limits must be positive numbers");
+  if (!Number.isFinite(minGapMs) || minGapMs<0) throw RangeError("minGapMs must be a non-negative number");
   const issues=[], cues=[];
   const blocks=source.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").split(/(\n(?:[ \t]*\n)+)/);
   const vtt=/^WEBVTT(?:\s|$)/.test(blocks[0]);
@@ -75,6 +76,7 @@ function review(source, {width=42, speed=20, lines=2}={}) {
   let active;
   for(const cue of cues.slice().sort((a,b)=>a.start-b.start)) {
     if(active && cue.start<active.end) issues.push({line:cue.line,code:"OVERLAP",message:"Overlaps cue on line "+active.line+" by "+Math.min(cue.end-cue.start,active.end-cue.start)+" ms"});
+    else if(minGapMs>0 && active && cue.start-active.end<minGapMs) issues.push({line:cue.line,code:"GAP",message:"Gap after cue on line "+active.line+" is "+(cue.start-active.end)+" ms (limit "+minGapMs+" ms)"});
     if(!active || cue.end>active.end) active=cue;
   }
   if(!cues.length && !issues.length) issues.push({line:1,code:"EMPTY",message:"No cues found"});

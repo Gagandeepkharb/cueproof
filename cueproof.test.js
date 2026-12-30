@@ -126,3 +126,27 @@ test("report name keeps the subtitle filename",()=>{
     ["","cueproof.json"]
   ]) assert.equal(reportName(name),expected);
 });
+
+test("minGapMs warns when gap is below limit and allows exact limit",()=>{
+  const shortGap="00:01.000 --> 00:02.000\nHi\n\n00:02.050 --> 00:03.050\nBye\n";
+  const exactGap="00:01.000 --> 00:02.000\nHi\n\n00:02.100 --> 00:03.100\nBye\n";
+  assert.deepEqual(review(shortGap).issues,[]);
+  assert.deepEqual(review(shortGap,{minGapMs:100}).issues,[{line:4,code:"GAP",message:"Gap after cue on line 1 is 50 ms (limit 100 ms)"}]);
+  assert.deepEqual(review(exactGap,{minGapMs:100}).issues,[]);
+});
+
+test("minGapMs does not add a GAP warning to overlapping cues",()=>{
+  const overlap="00:01.000 --> 00:02.500\nHi\n\n00:02.000 --> 00:03.500\nBye\n";
+  assert.deepEqual(review(overlap,{minGapMs:100}).issues.map(i=>i.code),["OVERLAP"]);
+});
+
+test("minGapMs checks out-of-order cues in timeline order",()=>{
+  const ooo="00:02.050 --> 00:03.050\nSecond\n\n00:01.000 --> 00:02.000\nFirst\n";
+  const codes=review(ooo,{minGapMs:100}).issues.map(i=>[i.line,i.code]);
+  assert.deepEqual(codes,[[1,"GAP"],[4,"ORDER"]]);
+});
+
+for(const bad of [-1,NaN,Infinity,-Infinity])
+  test("minGapMs rejects invalid limit: "+bad,()=>{
+    assert.throws(()=>review("00:01.000 --> 00:02.000\nHi",{minGapMs:bad}),RangeError);
+  });

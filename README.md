@@ -54,11 +54,11 @@ The exit code is 1 because at least one file has a finding. It covers the whole 
 
     const { review } = require("./cueproof.js");
     const result = review("00:01.000 --> 00:02.000\nHello", {
-      width: 42, speed: 20, lines: 2
+      width: 42, speed: 20, lines: 2, minGapMs: 0
     });
     // { cues: 1, issues: [] }
 
-These defaults are editorial preferences. Each issue has a line, code and message. Intentional overlapping speakers can trigger a warning. Counts use normalized Unicode code points, joining lines with one space and ignoring simple tags. `&amp;`, `&lt;` and `&gt;` each count as the one character they display. Other entities, emoji sequences and rendered widths can differ. This is a readability checker for blank-line-separated cues, not a complete format validator.
+These defaults are editorial preferences (`minGapMs` optionally requires a minimum pause between consecutive cues in milliseconds, and defaults to `0`). Each issue has a line, code and message. Intentional overlapping speakers can trigger a warning. Counts use normalized Unicode code points, joining lines with one space and ignoring simple tags. `&amp;`, `&lt;` and `&gt;` each count as the one character they display. Other entities, emoji sequences and rendered widths can differ. This is a readability checker for blank-line-separated cues, not a complete format validator.
 
 After the end timestamp, CueProof accepts [WebVTT cue settings](https://www.w3.org/TR/webvtt1/#webvtt-cue-settings) such as `align:start position:20%` and complete SRT coordinates such as `X1:100 X2:600 Y1:050 Y2:100`. A stray word or malformed setting produces a `TIMING` finding on that line. The cue is skipped and review continues with the next block.
 
