@@ -1,6 +1,6 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
-const {review,lineRange}=require("./cueproof");
+const {review,lineRange,reportName}=require("./cueproof");
 const cue="00:01.000 --> 00:02.000\n";
 const codes=(s,o)=>review(s,o).issues.map(x=>x.code);
 for(const [name,text,expected] of [
@@ -115,4 +115,14 @@ for (const [text, length] of [
   assert.deepEqual(issues.map(x => x.code), ["WIDTH", "SPEED"]);
   assert.equal(issues[0].message, length + " characters on one line (limit " + (length-1) + ")");
   assert.equal(issues[1].message, length + ".0 characters/sec (limit " + (length-1) + ")");
+});
+
+test("report name keeps the subtitle filename",()=>{
+  for(const [name,expected] of [
+    ["lesson.en.vtt","lesson.en.cueproof.json"],
+    ["LESSON.SRT","LESSON.cueproof.json"],
+    ["notes.txt","notes.cueproof.json"],
+    ["lesson.vtt.backup","lesson.vtt.backup.cueproof.json"],
+    ["","cueproof.json"]
+  ]) assert.equal(reportName(name),expected);
 });
