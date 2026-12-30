@@ -50,6 +50,34 @@ Output:
 
 The exit code is 1 because at least one file has a finding. It covers the whole batch, so look for a non-empty `issues` list to see which file needs attention. Here `clean.srt` passed and `overlap.srt` needs a fix on line 6.
 
+### Example: checking a WebVTT file
+
+WebVTT files start with a `WEBVTT` header followed by a blank line, use dots (`.`) before milliseconds, and may include optional cue identifiers. Save this as `demo.vtt`:
+
+    WEBVTT
+
+    intro
+    00:00:01.000 --> 00:00:03.200
+    Hello from the rooftop garden.
+
+    next
+    00:00:02.750 --> 00:00:05.000
+    Here are the morning tomatoes.
+
+Run the check:
+
+    node cueproof.js demo.vtt
+
+Output (exit code `1`):
+
+    {"file":"demo.vtt","cues":2,"issues":[{"line":8,"code":"OVERLAP","message":"Overlaps cue on line 4 by 450 ms"}]}
+
+Line 8 (`00:00:02.750 --> 00:00:05.000`) overlaps the previous cue on line 4 by `450 ms`. Change its start timestamp to `00:00:03.500` and run `node cueproof.js demo.vtt` again:
+
+    {"file":"demo.vtt","cues":2,"issues":[]}
+
+The exit code is now `0` because there are no findings.
+
 ## Use the JavaScript API
 
     const { review } = require("./cueproof.js");
