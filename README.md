@@ -13,9 +13,10 @@ Open a UTF-8 file or paste captions. Edit the text or adjust the review limits t
 Use Node.js 22 or later. No dependencies.
 
     node cueproof.js intro.srt trailer.vtt
+    node cueproof.js - < intro.vtt
     node --test
 
-The command prints one JSON object per readable file. Exit codes are 0 for clean files, 1 for findings and 2 for usage or file errors. Line numbers point to timing rows, starting at 1.
+Use a single `-` to read UTF-8 captions from standard input (do not mix `-` with file paths). The command prints one JSON object per readable file (with `"file":"-"` for stdin). Exit codes are 0 for clean files, 1 for findings and 2 for usage or file errors. Line numbers point to timing rows, starting at 1.
 
 ### Example: one clean file and one overlap
 

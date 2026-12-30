@@ -58,3 +58,27 @@ test("caption text stays out of stdout, stderr and diagnostics",t=>{
   assert.ok(!r.stderr.includes(phrase),"stderr must not contain caption text");
   assert.ok(!r.reports[0].issues[0].message.includes(phrase),"diagnostic must not contain caption text");
 });
+
+test("single dash reads clean UTF-8 captions from stdin and exits 0",()=>{
+  const {status,stdout,stderr}=spawnSync(process.execPath,[cli,"-"],{input:"WEBVTT\n\n"+clean,encoding:"utf8"});
+  const reports=stdout.split("\n").filter(Boolean).map(row=>JSON.parse(row));
+  assert.equal(status,0);
+  assert.equal(stderr,"");
+  assert.deepEqual(summary(reports),[["-",1,[]]]);
+});
+
+test("single dash reports overlap from stdin and exits 1",()=>{
+  const {status,stdout,stderr}=spawnSync(process.execPath,[cli,"-"],{input:overlap,encoding:"utf8"});
+  const reports=stdout.split("\n").filter(Boolean).map(row=>JSON.parse(row));
+  assert.equal(status,1);
+  assert.equal(stderr,"");
+  assert.deepEqual(summary(reports),[["-",2,["OVERLAP"]]]);
+});
+
+for(const names of [["-","clean.srt"],["clean.srt","-"]])
+  test("mixing dash and file arguments exits 2 with usage: "+names.join(", "),t=>{
+    const r=run(t,{"clean.srt":clean},names);
+    assert.equal(r.status,2);
+    assert.equal(r.stdout,"");
+    assert.match(r.stderr,/Usage:/);
+  });
